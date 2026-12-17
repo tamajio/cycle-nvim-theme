@@ -21,8 +21,14 @@ function M.open()
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = 'wipe'
 
-  local width = 42
-  local height = 2
+  local instruction = '  p: previous   n: next   Enter: keep   Esc: cancel'
+  local longest_scheme = 0
+  for _, scheme in ipairs(schemes) do
+    longest_scheme = math.max(longest_scheme, vim.fn.strdisplaywidth(scheme) + 2)
+  end
+  local width = math.min(vim.o.columns - 4, math.max(53, longest_scheme))
+  local split_instruction = width < 51
+  local height = split_instruction and 3 or 2
   local win = vim.api.nvim_open_win(buf, true, {
     relative = 'editor',
     row = math.floor((vim.o.lines - height) / 2),
@@ -37,10 +43,14 @@ function M.open()
 
   local finished = false
   local function render()
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, {
-      '  ' .. schemes[index],
-      '  p: previous   n: next   Enter: keep   Esc: cancel',
-    })
+    local lines = { '  ' .. schemes[index] }
+    if split_instruction then
+      table.insert(lines, '  p: previous   n: next')
+      table.insert(lines, '  Enter: keep   Esc: cancel')
+    else
+      table.insert(lines, instruction)
+    end
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   end
 
   local function close(keep)
